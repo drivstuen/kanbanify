@@ -1,13 +1,17 @@
 import type { NextConfig } from 'next';
 
-const API_URL = process.env.API_URL;
-
 const nextConfig: NextConfig = {
+  output: 'standalone',
   async rewrites() {
+    const rawUrl = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
+    if (!rawUrl) return [];
+
+    const baseUrl = rawUrl.replace(/\/+$/, '');
+
     return [
       {
         source: '/api/:path*',
-        destination: `${API_URL}/:path*`,
+        destination: `${baseUrl}/:path*`,
       },
     ];
   },
