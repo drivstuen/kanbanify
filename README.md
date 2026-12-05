@@ -1,17 +1,31 @@
 # Kanbanify
 
-A simple Kanban board for tracking issues across **Backlog → In Progress → Done**.
+A simple Kanban board for tracking issues across **Backlog → In Progress → Done**. New issues are automatically sorted into a category (`bug`, `chore` or `task`) by the backend, which uses Claude.
 
 🔗 **Live app:** [kanbanify.drivstuen.no](https://kanbanify.drivstuen.no)
 🛠️ **Backend (Go API):** [drivstuen/kanbanify-api](https://github.com/drivstuen/kanbanify-api)
 
 The frontend is built with Next.js, TypeScript, HeroUI and Tailwind CSS. It talks to the Go backend through a built-in API proxy.
 
+## Background
+
+This project was built as part of my _minifagprøve_ (a smaller practice version of the Norwegian trade certificate exam, _fagprøve_) in spring 2025. The relevant tasks were:
+
+- **Oppgave 3:** Build Kanbanify, a Kanban board where users create tasks and move them between the columns To Do, In Progress and Done, backed by a database.
+- **Oppgave 4:** Extend it with an AI service that sorts each task into one of three categories based on its text.
+- **Oppgave 5:** Explain the system architecture (user → backend → storage/AI → frontend) with a database diagram and a sequence diagram.
+
+This repo is the frontend. The database and the AI classification live in [kanbanify-api](https://github.com/drivstuen/kanbanify-api).
+
+> **Differences from the assignment:**
+> - The _To Do_ column is called `backlog` in the code.
+> - The assignment named the categories _Bug_, _Feature_ and _Chore_. This implementation uses `task` in place of _Feature_.
+
 ## Features
 
 - Kanban board with three columns: `backlog`, `inProgress`, `done`
 - Create, update and delete issues
-- Issue types (variants): `task`, `bug`, `chore`
+- Issue types (variants): `task`, `bug`, `chore`, set automatically by the backend when an issue is created
 - Light and dark theme
 - Data fetching and caching with TanStack Query
 - Docker image (ARM64) published to GitHub Container Registry
@@ -22,20 +36,25 @@ The frontend is built with Next.js, TypeScript, HeroUI and Tailwind CSS. It talk
 Browser ──► kanbanify.drivstuen.no (Next.js)
                  │  /api/* proxy
                  ▼
-            kanbanify-api.drivstuen.no (Go API, kanbanify-api)
+            kanbanify-api.drivstuen.no (Go API)
+                 │
+                 ├──► MySQL   (stores issues)
+                 └──► Claude  (classifies new issues)
 ```
+
+When you create an issue, the frontend sends it to the backend, which asks Claude for a category, saves the issue in MySQL and returns it with its `variant` set. In the backend's `DEMO` mode, the category is picked at random instead, so no AI calls are made.
 
 ## Tech stack
 
-| Area       | Tools                                                                            |
-| ---------- | -------------------------------------------------------------------------------- |
-| Framework  | [Next.js 15](https://nextjs.org/) (App Router, Turbopack)                        |
+| Area       | Tools                                                                       |
+| ---------- | --------------------------------------------------------------------------- |
+| Framework  | [Next.js 15](https://nextjs.org/) (App Router, Turbopack)                   |
 | UI         | [HeroUI v2](https://heroui.com/), Tailwind CSS, Tailwind Variants, Framer Motion |
-| Data       | [TanStack Query](https://tanstack.com/query), [Zod](https://zod.dev/)            |
-| Theming    | next-themes                                                                      |
-| Language   | TypeScript                                                                       |
-| Backend    | Go ([kanbanify-api](https://github.com/drivstuen/kanbanify-api))                 |
-| Deployment | Docker (standalone Next.js output), GitHub Actions, GHCR                         |
+| Data       | [TanStack Query](https://tanstack.com/query), [Zod](https://zod.dev/)       |
+| Theming    | next-themes                                                                 |
+| Language   | TypeScript                                                                  |
+| Backend    | Go, Gin, MySQL, Claude ([kanbanify-api](https://github.com/drivstuen/kanbanify-api)) |
+| Deployment | Docker (standalone Next.js output), GitHub Actions, GHCR                    |
 
 ## Getting started
 
@@ -59,8 +78,8 @@ Create a `.env.local` file in the project root:
 # Hosted backend
 API_URL=https://kanbanify-api.drivstuen.no
 
-# Or a local backend (use the port your kanbanify-api instance runs on)
-# API_URL=http://localhost:<port>
+# Or a local backend (kanbanify-api runs on port 8080 by default)
+# API_URL=http://localhost:8080
 ```
 
 The app proxies every request under `/api/*` to `API_URL`. The `/api` prefix is stripped:
@@ -133,7 +152,7 @@ The app builds as a [standalone](https://nextjs.org/docs/app/api-reference/confi
 
 ```bash
 docker build -t kanbanify .
-docker run -p 3000:3000 -e API_URL=https://kanbanify-drivstuen.no kanbanify
+docker run -p 3000:3000 -e API_URL=https://kanbanify-api.drivstuen.no kanbanify
 ```
 
 The production image runs as a non-root user and listens on port `3000`.
@@ -157,4 +176,4 @@ docker pull ghcr.io/drivstuen/kanbanify:latest
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](LICENSE)
